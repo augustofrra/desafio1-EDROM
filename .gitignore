@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Ambientes virtuais
+.venv/
+venv/
+env/
+
+# Configurações locais
+.vscode/
+.idea/
+.env
+
+# Arquivos temporários
+*.log
+.DS_Store
+Thumbs.db
