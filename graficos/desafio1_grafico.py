@@ -1,4 +1,3 @@
-
 import sys
 from pathlib import Path
 
@@ -31,23 +30,18 @@ for episodio, grupo in df.groupby("episodio"):
         })
 
 res = pd.DataFrame(resultados)
-
-res = res.dropna(
-    subset=["distancia_real", "distancia_estimada"]
-)
+res = res.dropna(subset=["distancia_real", "distancia_estimada"])
 
 res["erro_absoluto"] = (
     res["distancia_estimada"] - res["distancia_real"]
 ).abs()
 
 plt.figure(figsize=(10, 6))
-
 plt.scatter(
     res["distancia_real"],
     res["erro_absoluto"],
     alpha=0.6
 )
-
 plt.xlabel("Distância real (m)")
 plt.ylabel("Erro absoluto (m)")
 plt.title("Erro da estimativa de distância - Desafio 1")
@@ -58,24 +52,11 @@ plt.savefig(
     dpi=300,
     bbox_inches="tight"
 )
-
 plt.show()
 
 print("Registros avaliados:", len(res))
 print("Erro médio:", round(res["erro_absoluto"].mean(), 3), "m")
 print("Erro máximo:", round(res["erro_absoluto"].max(), 3), "m")
-
-res["faixa"] = pd.cut(
-    res["distancia_real"],
-    bins=[0, 0.5, 1, 1.5, 2, 2.5, 3, 4]
-)
-
-print("\nERRO POR FAIXA DE DISTÂNCIA:")
-print(
-    res.groupby("faixa", observed=True)["erro_absoluto"]
-    .agg(["count", "mean", "median", "max"])
-    .round(3)
-)
 
 res["faixa"] = pd.cut(
     res["distancia_real"],
