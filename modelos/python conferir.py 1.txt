@@ -1,0 +1,69 @@
+
+"""Desafio 1 - Interpretador da bola.
+Versão 1.0 - EDROM Behaviour
+"""
+
+LARGURA, ALTURA = 640, 480
+
+# Parâmetros experimentais calibrados com os dados de treino.
+ALTURA_PROXIMA_PX = 93.0
+COEF_DISTANCIA = 66.91728603
+INTERCEPTO_DISTANCIA = -0.09056524
+
+
+class InterpretadorBola:
+    def __init__(self):
+        self.bola_vista = False
+        self.lado = 'centro'
+        self.perto = False
+        self.quadros_sem_bola = 0
+
+    def processar(self, t, deteccao, x_min, y_min, x_max, y_max):
+        """Interpreta a detecção da bola em um quadro."""
+
+        distancia_m = None
+
+        if deteccao:
+            self.bola_vista = True
+            self.quadros_sem_bola = 0
+
+            # Centro horizontal da caixa.
+            x = (x_min + x_max) / 2
+
+            # Dimensões da caixa.
+            largura = x_max - x_min
+            altura = y_max - y_min
+
+            # Identificação do lado.
+            if x < 0.4 * LARGURA:
+                self.lado = 'esquerda'
+            elif x > 0.6 * LARGURA:
+                self.lado = 'direita'
+            else:
+                self.lado = 'centro'
+
+            # Classificação da proximidade.
+            self.perto = altura >= ALTURA_PROXIMA_PX
+
+            # Estimativa experimental da distância.
+            if altura > 0:
+                distancia_m = (
+                    COEF_DISTANCIA / altura
+                    + INTERCEPTO_DISTANCIA
+                )
+
+                distancia_m = max(0.0, distancia_m)
+
+        else:
+            self.quadros_sem_bola += 1
+
+            if self.quadros_sem_bola > 20:
+                self.bola_vista = False
+                self.perto = False
+
+        return {
+            'bola_vista': self.bola_vista,
+            'lado': self.lado,
+            'perto': self.perto,
+            'distancia_m': distancia_m
+        }
