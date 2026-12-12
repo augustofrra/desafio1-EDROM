@@ -2,24 +2,18 @@
 
 Repositório desenvolvido durante o processo seletivo da **EDROM — Equipe de Robótica Behaviour**.
 
-Este projeto apresenta a implementação de uma solução em Python para o primeiro desafio técnico: interpretar as informações fornecidas pelo detector de bola de um robô de futebol, transformando detecções visuais em informações úteis para sua navegação e tomada de decisão.
+Este projeto implementa, em Python, o interpretador do primeiro desafio: transformar as detecções visuais da bola em informações úteis para a navegação e a tomada de decisão de um robô de futebol.
 
 ## 1. Contexto
 
-O detector de bola fornece, a cada quadro da câmera, uma caixa delimitadora (*bounding box*) indicando a posição do objeto na imagem ou informa que nenhuma detecção foi realizada.
-
-Entretanto, para que o robô possa tomar decisões, é necessário interpretar essas informações e determinar:
+A cada quadro, o detector fornece uma caixa delimitadora (*bounding box*) da bola ou informa que não houve detecção. O interpretador utiliza esses dados para estimar:
 
 - Se a bola está visível;
-- Em qual lado da imagem ela se encontra;
+- Se está à esquerda, no centro ou à direita da imagem;
 - Se está próxima do robô;
-- Qual é sua distância estimada, em metros.
+- Sua distância estimada, em metros, quando há uma detecção válida.
 
-O objetivo deste desafio é desenvolver um interpretador capaz de realizar essa tradução.
-
-## 2. Características do cenário
-
-O conjunto de dados apresenta os seguintes parâmetros:
+## 2. Cenário e dados
 
 | Característica | Valor |
 |---|---:|
@@ -28,73 +22,55 @@ O conjunto de dados apresenta os seguintes parâmetros:
 | Altura da câmera em relação ao chão | 0,45 m |
 | Diâmetro da bola | 0,14 m |
 | Frequência dos dados | 10 quadros/s |
-| Episódios disponíveis | 5 |
+| Episódios | 5 |
 
-Os dados estão organizados em `dados/bola.csv`.
-
-As colunas terminadas em `_real` representam os valores de referência utilizados exclusivamente para avaliação da solução.
+O conjunto utilizado está em `dados/bola.csv`. As colunas terminadas em `_real` são referências para avaliação e não são utilizadas pelo interpretador como entradas.
 
 ## 3. Solução implementada
 
-A implementação está localizada em:
+A implementação está em `modelos/desafio1_bola.py`. A classe `InterpretadorBola` e o formato do dicionário de saída foram preservados.
 
-`modelos/desafio1_bola.py`
+### Visibilidade
 
-A solução preserva a classe `InterpretadorBola` e o formato de saída exigido pelo avaliador oficial.
+O interpretador mantém o estado da bola por até 20 quadros sem detecção, evitando que uma falha pontual do detector provoque o desaparecimento imediato da bola.
 
-### 3.1 Identificação da bola
+### Lado
 
-O sistema utiliza as informações da detecção e mantém o estado de visibilidade da bola, considerando possíveis falhas temporárias do detector.
+O centro horizontal da caixa é comparado com duas regiões da imagem:
 
-### 3.2 Identificação do lado
+- Esquerda: centro abaixo de 40% da largura;
+- Centro: entre 40% e 60%;
+- Direita: centro acima de 60%.
 
-A posição horizontal da bola é estimada pelo centro da caixa delimitadora.
+### Proximidade
 
-A imagem é dividida em três regiões:
+A proximidade é classificada pela altura da caixa delimitadora. O limiar implementado é de 93 pixels.
 
-- Esquerda;
-- Centro;
-- Direita.
+### Distância
 
-### 3.3 Classificação de proximidade
-
-A proximidade é determinada a partir das dimensões da caixa delimitadora, utilizando um limiar experimental.
-
-### 3.4 Estimativa de distância
-
-Após comparar diferentes abordagens, foi escolhido um modelo de regressão polinomial inversa baseado na altura da caixa delimitadora.
-
-Considerando:
-
-\[
-h = y_{max} - y_{min}
-\]
-
-A distância é estimada por:
+Foi selecionado um modelo polinomial inverso baseado na altura da caixa. Considerando `h = y_max - y_min`, a estimativa é:
 
 \[
 d = -0,389884 + \frac{93,092528}{h} - \frac{436,432511}{h^2}
 \]
 
-O modelo foi selecionado por apresentar o menor erro médio absoluto entre as três alternativas avaliadas na comparação experimental.
+A distância é calculada quando há detecção e altura positiva; o resultado negativo é limitado a zero.
 
 ## 4. Comparação dos modelos
 
-Foram avaliadas três abordagens para estimar a distância:
+Foram comparadas três abordagens com validação por episódio, deixando um episódio inteiro fora do treinamento em cada rodada.
 
-| Modelo | Erro médio absoluto |
+| Modelo | MAE médio |
 |---|---:|
 | Inverso da altura | 0,1727 m |
 | Polinomial inverso | **0,1584 m** |
-| Altura + largura | 0,1748 m |
+| Inverso da altura e da largura | 0,1748 m |
 
-A comparação foi realizada utilizando validação por episódio, deixando um episódio de fora em cada rodada.
+O modelo polinomial inverso apresentou o menor erro médio absoluto nessa comparação exploratória.
 
-O modelo polinomial inverso apresentou o melhor resultado médio.
+## 5. Resultados no avaliador
 
-## 5. Resultados obtidos
-
-Na última execução do avaliador oficial, foram obtidos os seguintes resultados:
+Última execução informada do avaliador:
 
 | Métrica | Resultado |
 |---|---:|
@@ -104,21 +80,15 @@ Na última execução do avaliador oficial, foram obtidos os seguintes resultado
 | Erro médio da distância | 0,15 m |
 | Cobertura da estimativa | 95% dos quadros visíveis |
 
-### Análise dos erros
+A análise por faixa de distância indicou maior dificuldade entre 3 e 4 metros, com erro médio observado de aproximadamente 0,345 m. Objetos distantes ocupam menos pixels; por isso, pequenas variações na caixa delimitadora podem causar variações relevantes na estimativa.
 
-A análise dos gráficos mostrou que a precisão da estimativa varia conforme a distância da bola.
+**Nota metodológica:** o MAE de 0,1584 m é o resultado da comparação por episódios. O resultado de 0,15 m é o informado pela execução do avaliador. Os coeficientes finais foram ajustados com os registros rotulados disponíveis; portanto, esse último resultado não deve ser interpretado como avaliação em um conjunto externo independente.
 
-Objetos mais distantes ocupam menos pixels na imagem. Consequentemente, pequenas variações na caixa delimitadora podem provocar alterações significativas na distância estimada.
-
-Na faixa entre 3 e 4 metros, por exemplo, o erro médio observado foi de aproximadamente 0,345 m na análise anterior do modelo.
-
-Essa característica representa uma das principais limitações identificadas na solução.
-
-## 6. Tecnologias utilizadas
+## 6. Tecnologias
 
 - Python
-- Pandas
 - NumPy
+- Pandas
 - Matplotlib
 - Scikit-learn
 - Git e GitHub
@@ -127,8 +97,8 @@ Essa característica representa uma das principais limitações identificadas na
 
 ### Pré-requisitos
 
-- Python 3 instalado;
-- Git instalado.
+- Python 3;
+- Git.
 
 ### Clonar o repositório
 
@@ -137,14 +107,14 @@ git clone https://github.com/augustofrra/desafio1-EDROM.git
 cd desafio1-EDROM
 ```
 
-### Criar ambiente virtual
-
-No Windows PowerShell:
+### Criar e ativar o ambiente virtual (Windows PowerShell)
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
+
+Se o PowerShell bloquear a ativação de scripts, também é possível instalar e executar usando diretamente `.venv\Scripts\python.exe`.
 
 ### Instalar dependências
 
@@ -152,57 +122,52 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-### Executar o avaliador oficial
+### Executar o avaliador
 
 ```bash
 python conferir.py 1
 ```
 
-### Gerar o gráfico de erros
+### Gerar o gráfico de erro
 
 ```bash
 python graficos/desafio1_grafico.py
 ```
 
-### Comparar os modelos
+### Reproduzir a comparação dos modelos
 
 ```bash
 python graficos/comparar_modelos.py
 ```
 
-Os gráficos e resultados gerados são armazenados na pasta `graficos/`.
+Os scripts de análise leem `dados/bola.csv`. O gráfico é salvo em `graficos/desafio1_erro_distancia.png` e a tabela comparativa em `graficos/comparacao_modelos.csv`.
 
-## 8. Estrutura do projeto
+## 8. Estrutura do repositório
 
 ```text
 desafio1-EDROM/
-│
 ├── dados/
 │   └── bola.csv
-│
 ├── modelos/
 │   └── desafio1_bola.py
-│
 ├── graficos/
 │   ├── desafio1_grafico.py
 │   ├── comparar_modelos.py
-│   └── [gráficos e resultados]
-│
+│   ├── desafio1_erro_distancia.png
+│   └── comparacao_modelos.csv
 ├── conferir.py
 ├── requirements.txt
+├── .gitignore
 └── README.md
 ```
 
 ## 9. Considerações finais
 
-O desenvolvimento desta solução envolveu análise exploratória dos dados, experimentação com diferentes modelos, comparação de resultados e avaliação das limitações encontradas.
+O desenvolvimento envolveu análise exploratória, comparação de modelos, validação por episódio e avaliação das limitações encontradas. O resultado é uma solução experimental para interpretar a posição e estimar a distância da bola a partir da caixa delimitadora fornecida pelo detector.
 
-Mais do que alcançar bons indicadores no conjunto disponibilizado, o objetivo foi compreender como as informações visuais podem ser transformadas em estimativas úteis para o comportamento de um robô.
-
-Os resultados apresentados são experimentais e não garantem o mesmo desempenho em situações reais ou em conjuntos de dados não observados.
+Os resultados são referentes ao conjunto disponibilizado e não garantem o mesmo desempenho em cenários reais ou em dados não observados.
 
 ---
 
-**EDROM Behaviour | Processo Seletivo**
-
-Desafio 1 — Interpretador da Bola
+**EDROM Behaviour — Processo Seletivo**  
+**Desafio 1: Interpretador da Bola**
