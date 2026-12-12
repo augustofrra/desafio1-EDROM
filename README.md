@@ -84,7 +84,22 @@ A análise por faixa de distância indicou maior dificuldade entre 3 e 4 metros,
 
 **Nota metodológica:** o MAE de 0,1584 m é o resultado da comparação por episódios. O resultado de 0,15 m é o informado pela execução do avaliador. Os coeficientes finais foram ajustados com os registros rotulados disponíveis; portanto, esse último resultado não deve ser interpretado como avaliação em um conjunto externo independente.
 
-## 6. Tecnologias
+## 6. Análise do erro e limitações
+
+Execute `python graficos/desafio1_grafico.py` na raiz do repositório. O script atualiza o gráfico `graficos/desafio1_erro_distancia.png` e gera duas tabelas de apoio:
+
+- `desafio1_erro_por_faixa.csv`: quantidade de amostras, erro médio, mediano, máximo e viés por faixa de distância;
+- `desafio1_resumo.csv`: cobertura da estimativa e métricas gerais.
+
+A cobertura é calculada como a proporção de quadros em que o gabarito indica bola visível e o interpretador produziu uma distância válida. Ela é apresentada separadamente do erro: assim, quadros sem estimativa não desaparecem silenciosamente da análise. O gráfico usa apenas quadros com distância real e estimada válidas.
+
+**Por que o erro tende a crescer com a distância?** A distância é inferida pelo tamanho aparente da bola. Quando ela está longe, sua caixa ocupa poucos pixels. Uma pequena variação da caixa causada pelo detector, arredondamento ou ruído representa uma fração maior do tamanho medido e pode alterar bastante a distância calculada.
+
+**Onde a solução pode falhar:** caixas delimitadoras imprecisas, bola parcialmente ocluída, detecções espúrias, mudanças de iluminação, movimento da câmera/cabeça e diferenças de perspectiva ou calibração. O modelo pressupõe que a altura da caixa represente de forma consistente o tamanho aparente da bola. Falhas de detecção também reduzem a cobertura, mesmo quando não aparecem como erro no gráfico.
+
+Na apresentação, use os números produzidos pelo script, não valores presumidos. A curva é descritiva do conjunto disponível e não garante generalização para dados reais ou não vistos. A quantidade limitada de episódios e o ajuste dos coeficientes com dados rotulados do próprio conjunto são limitações importantes.
+
+## 7. Tecnologias
 
 - Python
 - NumPy
@@ -93,7 +108,7 @@ A análise por faixa de distância indicou maior dificuldade entre 3 e 4 metros,
 - Scikit-learn
 - Git e GitHub
 
-## 7. Como executar
+## 8. Como executar
 
 ### Pré-requisitos
 
@@ -142,7 +157,7 @@ python graficos/comparar_modelos.py
 
 Os scripts de análise leem `dados/bola.csv`. O gráfico é salvo em `graficos/desafio1_erro_distancia.png` e a tabela comparativa em `graficos/comparacao_modelos.csv`.
 
-## 8. Estrutura do repositório
+## 9. Estrutura do repositório
 
 ```text
 desafio1-EDROM/
@@ -161,7 +176,7 @@ desafio1-EDROM/
 └── README.md
 ```
 
-## 9. Considerações finais
+## 10. Considerações finais
 
 O desenvolvimento envolveu análise exploratória, comparação de modelos, validação por episódio e avaliação das limitações encontradas. O resultado é uma solução experimental para interpretar a posição e estimar a distância da bola a partir da caixa delimitadora fornecida pelo detector.
 
